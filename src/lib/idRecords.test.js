@@ -86,7 +86,11 @@ describe('searchPeople', () => {
   })
 
   it('matches by person name, returning all their records', () => {
-    expect(keys('ramesh')).toEqual(['m-dad:Aadhaar', 'm-dad:Insurance'])
+    expect(keys('ramesh')).toEqual(['m-dad:Aadhaar', 'm-dad:Insurance', 'm-dad:Other files'])
+  })
+
+  it('matches kinship words like Dad to Father', () => {
+    expect(keys('dad')).toEqual(['m-dad:Aadhaar', 'm-dad:Insurance', 'm-dad:Other files'])
   })
 
   it('matches by relationship', () => {

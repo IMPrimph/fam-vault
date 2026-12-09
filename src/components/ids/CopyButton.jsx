@@ -45,7 +45,7 @@ export default function CopyButton({ value, display, toastLabel, variant = 'icon
         type="button"
         onClick={handleCopy}
         aria-label={`${display || value}. ${aria}`}
-        className={`min-h-11 px-2 -mx-2 rounded-lg font-mono tabular-nums text-[15px] tracking-wide text-text-primary hover:bg-primary-50 active:bg-primary-100 transition-colors text-left ${copied ? 'text-emerald-600' : ''} ${className}`}
+        className={`min-h-11 px-2 -mx-2 rounded-lg font-mono tabular-nums text-[15px] tracking-wide text-text-primary hover:bg-primary-50 active:bg-primary-100 transition-colors text-left ${copied ? 'text-emerald-700' : ''} ${className}`}
       >
         {display || value}
       </button>
@@ -56,7 +56,7 @@ export default function CopyButton({ value, display, toastLabel, variant = 'icon
         type="button"
         onClick={handleCopy}
         className={`inline-flex items-center justify-center gap-2 min-h-11 px-5 rounded-xl text-sm font-semibold transition-colors active:scale-[0.98] ${
-          copied ? 'bg-emerald-600 text-white' : 'bg-primary-600 text-white hover:bg-primary-700'
+          copied ? 'bg-emerald-700 text-white' : 'bg-primary-600 text-on-primary hover:bg-primary-700'
         } ${className}`}
       >
         {copied ? <CheckIcon /> : <CopyIcon />}
@@ -71,7 +71,7 @@ export default function CopyButton({ value, display, toastLabel, variant = 'icon
         aria-label={aria}
         title={aria}
         className={`shrink-0 w-11 h-11 inline-flex items-center justify-center rounded-xl transition-colors ${
-          copied ? 'text-emerald-600 bg-emerald-50' : 'text-primary-600 hover:bg-primary-50 active:bg-primary-100'
+          copied ? 'text-emerald-700 bg-emerald-50' : 'text-primary-600 hover:bg-primary-50 active:bg-primary-100'
         } ${className}`}
       >
         {copied ? <CheckIcon className="w-5 h-5" /> : <CopyIcon className="w-5 h-5" />}

@@ -1,4 +1,5 @@
 import { getAvatarGradient, getInitials } from '../../utils/avatar'
+import { getDisplayRelationship } from '../../utils/relationship'
 import { otherFilesRecord } from '../../lib/idRecords'
 import IdRow from './IdRow'
 import { ChevronRightIcon, PlusIcon } from './icons'
@@ -18,9 +19,10 @@ export function Avatar({ member, size = 'md' }) {
  * `onOpenRecord(record, { edit })` opens the ID sheet, optionally straight
  * into number editing.
  */
-export default function PersonCard({ person, isSelf, canEdit, onOpenPerson, onOpenRecord, onAdd }) {
+export default function PersonCard({ person, isSelf, canEdit, me, members = [], onOpenPerson, onOpenRecord, onAdd }) {
   const { member, records } = person
   const otherRecord = otherFilesRecord(person)
+  const relationship = getDisplayRelationship(member, me, members)
 
   return (
     <section className="bg-surface-card rounded-2xl border border-stone-200/60 overflow-hidden" aria-label={member.name}>
@@ -35,7 +37,7 @@ export default function PersonCard({ person, isSelf, canEdit, onOpenPerson, onOp
             <span className="font-semibold text-text-primary truncate">{member.name}</span>
             {isSelf && <span className="text-[11px] font-semibold text-primary-700 bg-primary-50 px-1.5 py-0.5 rounded-md">You</span>}
           </span>
-          <span className="block text-xs text-text-muted truncate">{member.relationship}</span>
+          <span className="block text-xs text-text-muted truncate">{relationship}</span>
         </span>
         <ChevronRightIcon className="w-4 h-4 text-text-muted" />
       </button>

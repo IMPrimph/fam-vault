@@ -11,6 +11,8 @@ import IdRow from '../components/ids/IdRow'
 import IdSheet from '../components/ids/IdSheet'
 import { SearchIcon, PlusIcon, ScanIcon } from '../components/ids/icons'
 import StorageWarning from '../components/StorageWarning'
+import QueryError from '../components/QueryError'
+import Modal from '../components/Modal'
 
 /**
  * Home: people and their IDs, each number one tap from the clipboard.
@@ -22,10 +24,10 @@ export default function DashboardPage() {
   const navigate = useNavigate()
   const { member: me, isAdmin } = useAuth()
   const familyId = me?.family_id
-  const { members, loading: membersLoading } = useMembers(familyId)
-  const { documents, loading: docsLoading } = useAllDocuments(familyId)
-  const { memberIds } = useMemberIds(familyId)
-  const { categories } = useCategories(familyId)
+  const { members, loading: membersLoading, error: membersError, refetch: refetchMembers } = useMembers(familyId)
+  const { documents, loading: docsLoading, error: docsError, refetch: refetchDocs } = useAllDocuments(familyId)
+  const { memberIds, error: idsError, refetch: refetchIds } = useMemberIds(familyId)
+  const { categories, error: catsError, refetch: refetchCats } = useCategories(familyId)
 
   const [search, setSearch] = useState('')
   const [focusPersonId, setFocusPersonId] = useState(null)
@@ -43,6 +45,14 @@ export default function DashboardPage() {
   )
 
   const canEdit = (memberId) => isAdmin || memberId === me?.id
+  const queryError = membersError || docsError || idsError || catsError
+  const isNewVault = !membersLoading && !docsLoading && members.length <= 1 && documents.length === 0 && memberIds.length === 0
+  const retryAll = () => {
+    refetchMembers()
+    refetchDocs()
+    refetchIds()
+    refetchCats()
+  }
 
   // Resolve the open sheet against fresh data every render, so a saved
   // number or a deleted file shows up without closing the sheet.
@@ -61,22 +71,37 @@ export default function DashboardPage() {
       <StorageWarning familyId={familyId} />
 
       {/* Search stays reachable while scrolling a long family on a phone. */}
-      <div className="sticky top-[61px] md:top-0 z-20 -mx-4 px-4 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 py-2 bg-surface/90 backdrop-blur-md">
-        <div className="relative max-w-2xl">
-          <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted pointer-events-none" />
-          <input
-            type="search"
-            value={search}
-            onChange={e => setSearch(e.target.value)}
-            aria-label="Search people, IDs and numbers"
-            placeholder="Search name, ID or number…"
-            className="w-full pl-12 pr-4 py-3 bg-surface-card border border-stone-200 rounded-2xl text-base text-text-primary placeholder:text-text-muted focus:ring-2 focus:ring-primary-500/20 focus:border-primary-300 outline-none transition-all shadow-sm"
-          />
+      <div className="sticky top-[calc(61px+env(safe-area-inset-top))] md:top-0 z-20 -mx-4 px-4 md:-mx-6 md:px-6 lg:-mx-8 lg:px-8 py-2 bg-surface/90 backdrop-blur-md">
+        <div className="flex items-center gap-2 max-w-2xl">
+          <div className="relative flex-1 min-w-0">
+            <SearchIcon className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-text-muted pointer-events-none" />
+            <input
+              type="search"
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              aria-label="Search people, IDs and numbers"
+              placeholder="Search name, ID or number"
+              className="w-full pl-12 pr-4 py-3 bg-surface-card border border-stone-200 rounded-2xl text-base text-text-primary placeholder:text-text-muted focus:ring-2 focus:ring-primary-500/20 focus:border-primary-300 outline-none transition-all shadow-sm"
+            />
+          </div>
+          <AddButton members={members} isAdmin={isAdmin} ownMemberId={me?.id} focusPersonId={focusPersonId} />
         </div>
       </div>
 
+      {queryError && (
+        <div className="mt-3 max-w-2xl">
+          <QueryError compact title="Couldn't load your family" error={queryError} onRetry={retryAll} />
+        </div>
+      )}
+
       {searching ? (
-        <SearchResults results={results} onOpen={(key, edit) => setOpen({ key, edit })} canEdit={canEdit} onClear={() => setSearch('')} />
+        <SearchResults
+          results={results}
+          onOpen={(key, edit) => setOpen({ key, edit })}
+          onOpenPerson={(memberId) => navigate(`/member/${memberId}`)}
+          canEdit={canEdit}
+          onClear={() => setSearch('')}
+        />
       ) : (
         <>
         {unscannedCount > 0 && (
@@ -92,6 +117,28 @@ export default function DashboardPage() {
             </span>
             <span className="text-primary-600" aria-hidden="true">›</span>
           </button>
+        )}
+        {isNewVault && (
+          <div className="mt-3 max-w-2xl bg-surface-card rounded-2xl border border-stone-200/60 p-5">
+            <h2 className="text-base font-semibold text-text-primary">Start your family vault</h2>
+            <p className="text-sm text-text-muted mt-1">Save one ID number, or add the people you want to keep records for.</p>
+            <div className="flex flex-wrap gap-2 mt-4">
+              <button
+                onClick={() => navigate(`/member/${me?.id}/upload`)}
+                className="min-h-11 px-4 bg-primary-600 text-on-primary rounded-xl text-sm font-semibold hover:bg-primary-700 transition-colors"
+              >
+                Add your first ID
+              </button>
+              {isAdmin && (
+                <button
+                  onClick={() => navigate('/family')}
+                  className="min-h-11 px-4 bg-surface border border-stone-300 text-text-secondary rounded-xl text-sm font-medium hover:bg-surface-hover transition-colors"
+                >
+                  Add a family member
+                </button>
+              )}
+            </div>
+          </div>
         )}
         <div className="mt-3 lg:grid lg:grid-cols-[13rem_1fr] lg:gap-6 lg:items-start">
           {/* Desktop: pick a person to focus on. Phones just scroll. */}
@@ -115,6 +162,8 @@ export default function DashboardPage() {
                 key={p.member.id}
                 person={p}
                 isSelf={p.member.id === me?.id}
+                me={me}
+                members={members}
                 canEdit={canEdit(p.member.id)}
                 onOpenPerson={() => navigate(`/member/${p.member.id}`)}
                 onOpenRecord={(r, opts) => setOpen({ key: r.key, edit: !!opts?.edit })}
@@ -126,8 +175,7 @@ export default function DashboardPage() {
         </>
       )}
 
-      <div className="h-24 md:h-8" />
-      <AddButton members={members} isAdmin={isAdmin} ownMemberId={me?.id} focusPersonId={focusPersonId} />
+      <div className="h-8" />
 
       {openTarget && (
         <IdSheet
@@ -157,18 +205,18 @@ function PersonNavButton({ active, onClick, member, label, count }) {
         <span className="w-7 h-7 rounded-lg bg-stone-200 flex items-center justify-center text-[11px] font-bold text-text-secondary">All</span>
       )}
       <span className="flex-1 truncate">{label}</span>
-      <span className="text-xs text-text-muted">{count}</span>
+      <span className="text-xs text-text-muted" aria-label={`${count} ${count === 1 ? 'ID' : 'IDs'}`}>{count}</span>
     </button>
   )
 }
 
-function SearchResults({ results, onOpen, canEdit, onClear }) {
+function SearchResults({ results, onOpen, onOpenPerson, canEdit, onClear }) {
   if (!results.length) {
     return (
       <div className="text-center py-16">
         <p className="text-text-secondary font-medium">Nothing matches that</p>
         <p className="text-sm text-text-muted mt-1">Try a name, an ID type like "PAN", or part of a number.</p>
-        <button onClick={onClear} className="mt-4 min-h-11 px-4 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 transition-colors">
+        <button onClick={onClear} className="mt-4 min-h-11 px-4 bg-primary-600 text-on-primary rounded-xl text-sm font-semibold hover:bg-primary-700 transition-colors">
           Clear search
         </button>
       </div>
@@ -185,7 +233,7 @@ function SearchResults({ results, onOpen, canEdit, onClear }) {
             memberName={member.name}
             personLabel={member.name}
             canEdit={canEdit(member.id)}
-            onOpen={() => onOpen(record.key, false)}
+            onOpen={() => record.key.endsWith(':profile') ? onOpenPerson(member.id) : onOpen(record.key, false)}
             onAddNumber={() => onOpen(record.key, true)}
           />
         ))}
@@ -215,36 +263,32 @@ function AddButton({ members, isAdmin, ownMemberId, focusPersonId }) {
     <>
       <button
         onClick={handleClick}
-        className="fixed bottom-24 md:bottom-6 right-4 md:right-8 h-14 pl-4 pr-5 bg-primary-600 text-white rounded-2xl shadow-lg shadow-primary-300/40 hover:bg-primary-700 flex items-center gap-2 transition-all active:scale-95 z-20 font-semibold"
+        className="shrink-0 min-h-12 pl-3 pr-4 bg-primary-600 text-on-primary rounded-2xl shadow-sm hover:bg-primary-700 flex items-center gap-1.5 transition-all active:scale-95 font-semibold"
         aria-label={isAdmin ? 'Add an ID or document' : 'Add one of your IDs'}
+        aria-haspopup={isAdmin ? 'dialog' : undefined}
       >
-        <PlusIcon className="w-6 h-6" />
-        <span className="text-sm">Add</span>
+        <PlusIcon className="w-5 h-5" />
+        <span className="text-sm whitespace-nowrap">Add ID</span>
       </button>
 
       {picking && (
-        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-end md:items-center justify-center md:p-4" onClick={() => setPicking(false)}>
-          <div className="w-full md:max-w-sm bg-surface-card rounded-t-2xl md:rounded-2xl shadow-2xl border border-stone-200/60 overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="px-5 py-4 border-b border-stone-100">
-              <h3 className="text-base font-semibold text-text-primary">Whose ID is this?</h3>
-            </div>
-            <div className="p-2 max-h-[60vh] overflow-auto pb-6 md:pb-2">
-              {members.map(m => (
-                <button
-                  key={m.id}
-                  onClick={() => { setPicking(false); navigate(`/member/${m.id}/upload`) }}
-                  className="w-full flex items-center gap-3 px-3 py-3 rounded-xl hover:bg-surface-hover transition-colors text-left"
-                >
-                  <Avatar member={m} />
-                  <span>
-                    <span className="block text-sm font-medium text-text-primary">{m.name}</span>
-                    <span className="block text-xs text-text-muted">{m.relationship}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
+        <Modal title="Whose ID is this?" onClose={() => setPicking(false)} size="sm">
+          <div className="p-2 max-h-[60vh] overflow-auto pb-6 sm:pb-2">
+            {members.map(m => (
+              <button
+                key={m.id}
+                onClick={() => { setPicking(false); navigate(`/member/${m.id}/upload`) }}
+                className="w-full min-h-12 flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-surface-hover transition-colors text-left"
+              >
+                <Avatar member={m} />
+                <span>
+                  <span className="block text-sm font-medium text-text-primary">{m.name}</span>
+                  <span className="block text-xs text-text-muted">{m.relationship}</span>
+                </span>
+              </button>
+            ))}
           </div>
-        </div>
+        </Modal>
       )}
     </>
   )

@@ -8,6 +8,7 @@ import { useAllDocuments } from '../../hooks/useAllDocuments'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 import { getCachedSignedUrl } from '../../lib/signedUrlCache'
 import { formatIdNumber, copyValue } from '../../lib/idTypes'
+import { isScannable } from '../../lib/idRecords'
 import DocumentPreview from '../DocumentPreview'
 import EditDocumentForm from '../EditDocumentForm'
 import CopyButton from './CopyButton'
@@ -33,6 +34,7 @@ export default function RecordDetail({ record, member, startEditing = false, onO
   const { deleteDocument } = useAllDocuments(familyId)
 
   const [editing, setEditing] = useState(startEditing)
+  const [autoScan, setAutoScan] = useState(false)
   const [previewDoc, setPreviewDoc] = useState(null)
   const [editingDoc, setEditingDoc] = useState(null)
 
@@ -40,14 +42,17 @@ export default function RecordDetail({ record, member, startEditing = false, onO
   const canModifyDoc = (doc) => isAdmin || doc.uploaded_by === me?.user_id
   const hasCategory = !!record.categoryId
   const shown = formatIdNumber(record.type, record.idNumber)
-  const toastLabel = `${member.name}'s ${record.categoryName}`
+  const baseLabel = `${member.name}'s ${record.categoryName.replace(/\s+Card$/i, '')}`
+  const copyLabel = `${baseLabel} number`
+  const canReadImage = record.docs.some(isScannable)
 
   const overlayOpen = !!previewDoc || !!editingDoc
   useEffect(() => { onOverlayChange?.(overlayOpen) }, [overlayOpen, onOverlayChange])
 
   async function handleSave(idNumber) {
     await saveNumber({ memberId: member.id, categoryId: record.categoryId, idNumber })
-    toast.success(idNumber ? `Saved ${toastLabel} number` : `Removed ${toastLabel} number`)
+    toast.success(idNumber ? `Saved ${baseLabel} number` : `Removed ${baseLabel} number`)
+    setAutoScan(false)
     setEditing(false)
   }
 
@@ -79,15 +84,16 @@ export default function RecordDetail({ record, member, startEditing = false, onO
               categoryName={record.categoryName}
               initialValue={record.idNumber}
               docs={record.docs}
+              autoScan={autoScan}
               onSave={handleSave}
-              onCancel={() => setEditing(false)}
+              onCancel={() => { setAutoScan(false); setEditing(false) }}
             />
           ) : shown ? (
             <div className="bg-surface rounded-2xl border border-stone-200/60 p-4">
               <p className="text-xs font-medium text-text-muted mb-1">{record.categoryName} number</p>
-              <CopyButton variant="number" value={copyValue(record.type, record.idNumber)} display={shown} toastLabel={toastLabel} className="!text-2xl !px-0 !mx-0 break-all" />
+              <CopyButton variant="number" value={copyValue(record.type, record.idNumber)} display={shown} toastLabel={copyLabel} className="!text-2xl !px-0 !mx-0 break-all" />
               <div className="flex gap-2 mt-3">
-                <CopyButton variant="primary" value={copyValue(record.type, record.idNumber)} toastLabel={toastLabel} className="flex-1 sm:flex-none" />
+                <CopyButton variant="primary" value={copyValue(record.type, record.idNumber)} toastLabel={copyLabel} className="flex-1 sm:flex-none" />
                 {canEditPerson && (
                   <button
                     type="button"
@@ -100,21 +106,34 @@ export default function RecordDetail({ record, member, startEditing = false, onO
                   </button>
                 )}
               </div>
+              {!online && <p className="text-xs text-text-muted mt-2">Needs internet to edit.</p>}
             </div>
           ) : (
-            <div className="bg-surface rounded-2xl border border-dashed border-stone-300 p-4 flex items-center justify-between gap-3">
-              <p className="text-sm text-text-muted">No number saved</p>
-              {canEditPerson && (
+            <div className="bg-surface rounded-2xl border border-dashed border-stone-300 p-4 space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm text-text-muted">No number saved</p>
+                {canEditPerson && (
+                  <button
+                    type="button"
+                    onClick={() => { setAutoScan(false); setEditing(true) }}
+                    disabled={!online}
+                    title={online ? undefined : 'Needs internet'}
+                    className="inline-flex items-center gap-1 min-h-11 px-4 rounded-xl text-sm font-semibold bg-primary-600 text-on-primary hover:bg-primary-700 disabled:opacity-50 transition-colors"
+                  >
+                    <PlusIcon className="w-3.5 h-3.5" /> Add number
+                  </button>
+                )}
+              </div>
+              {canEditPerson && canReadImage && (
                 <button
                   type="button"
-                  onClick={() => setEditing(true)}
-                  disabled={!online}
-                  title={online ? undefined : 'Needs internet'}
-                  className="inline-flex items-center gap-1 min-h-11 px-4 rounded-xl text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50 transition-colors"
+                  onClick={() => { setAutoScan(true); setEditing(true) }}
+                  className="inline-flex items-center gap-1.5 min-h-11 px-3 rounded-lg text-sm font-medium text-primary-700 bg-primary-50 hover:bg-primary-100 transition-colors"
                 >
-                  <PlusIcon className="w-3.5 h-3.5" /> Add number
+                  Read from image
                 </button>
               )}
+              {!online && <p className="text-xs text-text-muted">Needs internet to save.</p>}
             </div>
           )}
         </div>
@@ -129,7 +148,7 @@ export default function RecordDetail({ record, member, startEditing = false, onO
             <button
               type="button"
               onClick={() => navigate(`/member/${member.id}/upload?category=${record.categoryId}`)}
-              className="inline-flex items-center gap-1 min-h-10 px-3 rounded-lg text-sm font-medium text-primary-600 hover:bg-primary-50 transition-colors"
+              className="inline-flex items-center gap-1 min-h-11 px-3 rounded-lg text-sm font-medium text-primary-600 hover:bg-primary-50 transition-colors"
             >
               <PlusIcon className="w-3.5 h-3.5" /> Add file
             </button>
@@ -149,6 +168,15 @@ export default function RecordDetail({ record, member, startEditing = false, onO
           </div>
         ) : (
           <p className="text-sm text-text-muted">No files yet{canEditPerson ? '. Add a photo or PDF of the card.' : '.'}</p>
+        )}
+        {docs.some(d => d.notes?.trim()) && (
+          <div className="mt-3 space-y-1.5">
+            {docs.filter(d => d.notes?.trim()).map(d => (
+              <p key={d.id} className="text-xs text-text-secondary bg-surface rounded-lg px-3 py-2">
+                <span className="font-medium">{d.label}:</span> {d.notes}
+              </p>
+            ))}
+          </div>
         )}
       </div>
 

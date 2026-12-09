@@ -11,6 +11,7 @@ import { buildPeople, scanTargets } from '../../lib/idRecords'
 import { extractCandidates } from '../../lib/extractIds'
 import { formatIdNumber } from '../../lib/idTypes'
 import { readIdText, fetchDocumentBlob } from '../../lib/ocr/scan'
+import QueryError from '../QueryError'
 import { ScanIcon, CheckIcon } from './icons'
 
 /**
@@ -27,10 +28,10 @@ export default function BulkNumberScan() {
   const toast = useToast()
   const online = useOnlineStatus()
   const askPassword = usePdfPasswordPrompt()
-  const { members } = useMembers(familyId)
-  const { documents } = useAllDocuments(familyId)
-  const { memberIds, saveNumber } = useMemberIds(familyId)
-  const { categories } = useCategories(familyId)
+  const { members, error: membersError, refetch: refetchMembers } = useMembers(familyId)
+  const { documents, error: docsError, refetch: refetchDocs } = useAllDocuments(familyId)
+  const { memberIds, saveNumber, error: idsError, refetch: refetchIds } = useMemberIds(familyId)
+  const { categories, error: catsError, refetch: refetchCats } = useCategories(familyId)
 
   const [phase, setPhase] = useState('idle') // idle | scanning | review | saving
   const [progress, setProgress] = useState({ done: 0, total: 0, current: '' })
@@ -105,6 +106,17 @@ export default function BulkNumberScan() {
 
   const update = (key, patch) => setFound(list => list.map(f => (f.key === key ? { ...f, ...patch } : f)))
   const selectedCount = found.filter(f => f.selected).length
+  const loadError = membersError || docsError || idsError || catsError
+
+  if (loadError) {
+    return (
+      <QueryError
+        title="Couldn't load IDs to scan"
+        error={loadError}
+        onRetry={() => { refetchMembers(); refetchDocs(); refetchIds(); refetchCats() }}
+      />
+    )
+  }
 
   return (
     <div>
@@ -118,7 +130,7 @@ export default function BulkNumberScan() {
       {phase === 'idle' && (
         targets.length === 0 ? (
           <div className="flex items-center gap-2 text-sm text-text-secondary bg-surface-muted rounded-xl px-4 py-3">
-            <CheckIcon className="w-4 h-4 text-emerald-600" />
+            <CheckIcon className="w-4 h-4 text-emerald-700" />
             Every ID with a card uploaded already has its number{isAdmin ? '' : ' (for your profile)'}.
           </div>
         ) : (
@@ -132,7 +144,7 @@ export default function BulkNumberScan() {
             <button
               onClick={start}
               disabled={!online}
-              className="mt-3 inline-flex items-center gap-2 min-h-11 px-5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 disabled:opacity-50 transition-colors active:scale-[0.98]"
+              className="mt-3 inline-flex items-center gap-2 min-h-11 px-5 bg-primary-600 text-on-primary rounded-xl text-sm font-semibold hover:bg-primary-700 disabled:opacity-50 transition-colors active:scale-[0.98]"
             >
               <ScanIcon /> Scan {targets.length} {targets.length === 1 ? 'ID' : 'IDs'}
             </button>
@@ -147,7 +159,7 @@ export default function BulkNumberScan() {
             <p className="text-sm font-medium text-text-primary">
               Reading {Math.min(progress.done + 1, progress.total)} of {progress.total}
             </p>
-            <button onClick={() => { stopRef.current = true }} className="min-h-10 px-3 rounded-lg text-sm font-medium text-text-secondary hover:bg-surface-hover">
+            <button onClick={() => { stopRef.current = true }} className="min-h-11 px-3 rounded-lg text-sm font-medium text-text-secondary hover:bg-surface-hover">
               Stop
             </button>
           </div>
@@ -217,7 +229,7 @@ export default function BulkNumberScan() {
               <button
                 onClick={saveSelected}
                 disabled={phase === 'saving' || selectedCount === 0 || !online}
-                className="min-h-11 px-5 rounded-xl text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50 transition-colors active:scale-[0.98]"
+                className="min-h-11 px-5 rounded-xl text-sm font-semibold bg-primary-600 text-on-primary hover:bg-primary-700 disabled:opacity-50 transition-colors active:scale-[0.98]"
               >
                 {phase === 'saving' ? 'Saving…' : `Save ${selectedCount} ${selectedCount === 1 ? 'number' : 'numbers'}`}
               </button>

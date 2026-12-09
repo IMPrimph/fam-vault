@@ -9,9 +9,12 @@ import { useMemberIds } from '../hooks/useMemberIds'
 import { useCategories } from '../hooks/useCategories'
 import { buildPeople, otherFilesRecord } from '../lib/idRecords'
 import { getCachedSignedUrl } from '../lib/signedUrlCache'
+import { getDisplayRelationship } from '../utils/relationship'
 import { Avatar } from '../components/ids/PersonCard'
+import IdRow from '../components/ids/IdRow'
 import RecordDetail from '../components/ids/RecordDetail'
 import { PlusIcon, DownloadIcon, TrashIcon } from '../components/ids/icons'
+import QueryError from '../components/QueryError'
 import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
 
@@ -22,11 +25,19 @@ export default function MemberPage() {
   const toast = useToast()
   const { confirm } = useDialog()
   const familyId = authMember?.family_id
-  const { members, deleteMember, loading: membersLoading } = useMembers(familyId)
-  const { documents: allDocs, loading: docsLoading } = useAllDocuments(familyId)
-  const { memberIds } = useMemberIds(familyId)
-  const { categories } = useCategories(familyId)
+  const { members, deleteMember, loading: membersLoading, error: membersError, refetch: refetchMembers } = useMembers(familyId)
+  const { documents: allDocs, loading: docsLoading, error: docsError, refetch: refetchDocs } = useAllDocuments(familyId)
+  const { memberIds, error: idsError, refetch: refetchIds } = useMemberIds(familyId)
+  const { categories, error: catsError, refetch: refetchCats } = useCategories(familyId)
   const [zipping, setZipping] = useState(false)
+
+  const queryError = membersError || docsError || idsError || catsError
+  const retryAll = () => {
+    refetchMembers()
+    refetchDocs()
+    refetchIds()
+    refetchCats()
+  }
 
   const person = useMemo(() => {
     const target = members.find(m => m.id === id)
@@ -41,9 +52,13 @@ export default function MemberPage() {
   const numberCount = person?.records.filter(r => r.idNumber).length || 0
 
   async function handleDeleteMember() {
+    const docText = `${documents.length} ${documents.length === 1 ? 'document' : 'documents'}`
+    const numText = numberCount
+      ? ` and ${numberCount} saved ${numberCount === 1 ? 'ID number' : 'ID numbers'}`
+      : ''
     const ok = await confirm({
       title: `Remove ${targetMember.name}?`,
-      message: `${targetMember.name} and all ${documents.length} of their documents will be permanently deleted. This can't be undone.`,
+      message: `${targetMember.name}, their ${docText}${numText} will be permanently deleted. This can't be undone.`,
       confirmLabel: 'Delete member',
       destructive: true,
     })
@@ -63,6 +78,7 @@ export default function MemberPage() {
     const zip = new JSZip()
     let added = 0
     const failures = []
+    const usedNames = new Set()
     try {
       for (const doc of documents) {
         try {
@@ -72,7 +88,15 @@ export default function MemberPage() {
           const blob = await resp.blob()
           const ext = doc.file_url.split('.').pop()
           const catName = doc.categories?.name || 'Other'
-          zip.file(`${catName}/${doc.label}.${ext}`, blob)
+          const base = `${catName}/${doc.label}.${ext}`
+          let name = base
+          let n = 2
+          while (usedNames.has(name)) {
+            name = `${catName}/${doc.label} (${n}).${ext}`
+            n++
+          }
+          usedNames.add(name)
+          zip.file(name, blob)
           added++
         } catch (err) {
           failures.push(doc.label)
@@ -101,23 +125,36 @@ export default function MemberPage() {
     </div>
   )
 
+  if (!person && queryError) return (
+    <div className="p-4 md:p-6 max-w-3xl mx-auto">
+      <QueryError title="Couldn't load this person" error={queryError} onRetry={retryAll} />
+    </div>
+  )
+
   if (!person) return (
     <div className="p-6 text-center py-20">
       <p className="text-text-secondary font-medium">This person isn't in your family tree</p>
-      <button onClick={() => navigate('/dashboard')} className="mt-4 min-h-11 px-4 bg-primary-600 text-white rounded-xl text-sm font-semibold">Back home</button>
+      <button onClick={() => navigate('/dashboard')} className="mt-4 min-h-11 px-4 bg-primary-600 text-on-primary rounded-xl text-sm font-semibold">Back home</button>
     </div>
   )
 
   const otherRecord = otherFilesRecord(person)
   const sections = otherRecord ? [...person.records, otherRecord] : person.records
+  const numberRecords = person.records.filter(r => r.idNumber)
 
   return (
     <div className="p-4 md:p-6 lg:p-8 max-w-3xl mx-auto">
       <nav className="flex items-center gap-1.5 text-xs text-text-muted mb-4">
-        <button onClick={() => navigate('/dashboard')} className="hover:text-primary-600 transition-colors min-h-8">Home</button>
+        <button onClick={() => navigate('/dashboard')} className="inline-flex items-center min-w-11 min-h-11 hover:text-primary-600 transition-colors">Home</button>
         <span aria-hidden="true">›</span>
         <span className="text-text-secondary font-medium truncate">{targetMember.name}</span>
       </nav>
+
+      {queryError && (
+        <div className="mb-4">
+          <QueryError compact title="Some details couldn't load" error={queryError} onRetry={retryAll} />
+        </div>
+      )}
 
       <div className="bg-surface-card rounded-2xl border border-stone-200/60 p-4 sm:p-5 mb-5">
         <div className="flex items-center gap-4">
@@ -125,7 +162,7 @@ export default function MemberPage() {
           <div className="min-w-0 flex-1">
             <h1 className="text-xl font-bold text-text-primary truncate">{targetMember.name}</h1>
             <p className="text-sm text-text-muted">
-              {targetMember.relationship} · {person.records.length} {person.records.length === 1 ? 'ID' : 'IDs'} · {numberCount} {numberCount === 1 ? 'number' : 'numbers'}
+              {getDisplayRelationship(targetMember, authMember, members)} · {person.records.length} {person.records.length === 1 ? 'ID' : 'IDs'} · {numberCount} {numberCount === 1 ? 'number' : 'numbers'}
             </p>
           </div>
         </div>
@@ -133,7 +170,7 @@ export default function MemberPage() {
           {canUpload && (
             <button
               onClick={() => navigate(`/member/${id}/upload`)}
-              className="inline-flex items-center gap-1.5 min-h-11 px-4 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 transition-colors active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 min-h-11 px-4 bg-primary-600 text-on-primary rounded-xl text-sm font-semibold hover:bg-primary-700 transition-colors active:scale-[0.98]"
             >
               <PlusIcon /> Add ID
             </button>
@@ -150,7 +187,7 @@ export default function MemberPage() {
           {canDeleteMember && (
             <button
               onClick={handleDeleteMember}
-              className="ml-auto inline-flex items-center gap-1.5 min-h-11 px-3 text-red-500 hover:text-red-600 hover:bg-red-50 rounded-xl text-sm font-medium transition-colors"
+              className="ml-auto inline-flex items-center gap-1.5 min-h-11 px-3 text-red-600 hover:text-red-700 hover:bg-red-50 rounded-xl text-sm font-medium transition-colors"
             >
               <TrashIcon className="w-3.5 h-3.5" /> Remove
             </button>
@@ -158,10 +195,29 @@ export default function MemberPage() {
         </div>
       </div>
 
+      {numberRecords.length > 0 && (
+        <div className="bg-surface-card rounded-2xl border border-stone-200/60 overflow-hidden mb-5">
+          <div className="px-4 pt-3.5 pb-1">
+            <h2 className="text-sm font-semibold text-text-secondary">Numbers</h2>
+          </div>
+          <div className="divide-y divide-stone-100">
+            {numberRecords.map(r => (
+              <IdRow
+                key={r.key}
+                record={r}
+                memberName={targetMember.name}
+                canEdit={false}
+                onOpen={() => document.getElementById(`rec-${r.key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
       {sections.length ? (
         <div className="space-y-4">
           {sections.map(record => (
-            <section key={record.key} className="bg-surface-card rounded-2xl border border-stone-200/60 p-4 sm:p-5" aria-label={record.categoryName}>
+            <section id={`rec-${record.key}`} key={record.key} className="bg-surface-card rounded-2xl border border-stone-200/60 p-4 sm:p-5 scroll-mt-24" aria-label={record.categoryName}>
               <h2 className="text-base font-semibold text-text-primary mb-3">{record.categoryName}</h2>
               <RecordDetail record={record} member={targetMember} />
             </section>

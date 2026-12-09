@@ -1,12 +1,11 @@
 {
   "name": "Fam Vault",
   "short_name": "FamVault",
-  "description": "Your family's documents, safe in one place.",
+  "description": "Your family's documents, together in one place.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#fafaf9",
   "theme_color": "#4f46e5",
-  "orientation": "portrait-primary",
   "icons": [
     {
       "src": "/icon-192.png",

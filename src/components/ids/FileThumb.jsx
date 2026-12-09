@@ -25,22 +25,24 @@ export default function FileThumb({ doc, onOpen, onEdit, onDelete }) {
           </span>
         )}
       </button>
-      <div className="flex items-center gap-1 pl-2.5 pr-1 py-1">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-text-primary truncate">{doc.label}</p>
-          <p className="text-[11px] text-text-muted">{formatDate(doc.created_at)}</p>
-        </div>
-        {onEdit && (
-          <button type="button" onClick={() => onEdit(doc)} aria-label={`Edit ${doc.label}`} className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-text-muted hover:text-primary-600 hover:bg-primary-50">
-            <PencilIcon className="w-3.5 h-3.5" />
-          </button>
-        )}
-        {onDelete && (
-          <button type="button" onClick={() => onDelete(doc)} aria-label={`Delete ${doc.label}`} className="w-9 h-9 inline-flex items-center justify-center rounded-lg text-text-muted hover:text-red-600 hover:bg-red-50">
-            <TrashIcon className="w-3.5 h-3.5" />
-          </button>
-        )}
+      <div className="px-2.5 pt-1.5">
+        <p className="text-xs font-medium text-text-primary leading-tight line-clamp-2 break-words" title={doc.label}>{doc.label}</p>
+        <p className="text-[11px] text-text-muted whitespace-nowrap">{formatDate(doc.created_at)}</p>
       </div>
+      {(onEdit || onDelete) && (
+        <div className="flex items-center justify-end gap-1 px-1 pb-1">
+          {onEdit && (
+            <button type="button" onClick={() => onEdit(doc)} aria-label={`Edit ${doc.label}`} className="w-11 h-11 inline-flex items-center justify-center rounded-lg text-text-muted hover:text-primary-600 hover:bg-primary-50">
+              <PencilIcon className="w-4 h-4" />
+            </button>
+          )}
+          {onDelete && (
+            <button type="button" onClick={() => onDelete(doc)} aria-label={`Delete ${doc.label}`} className="w-11 h-11 inline-flex items-center justify-center rounded-lg text-text-muted hover:text-red-600 hover:bg-red-50">
+              <TrashIcon className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      )}
     </div>
   )
 }

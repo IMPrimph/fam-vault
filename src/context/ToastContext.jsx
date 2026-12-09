@@ -40,7 +40,7 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={toast}>
       {children}
       <div
-        className="fixed bottom-24 md:bottom-6 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 w-full max-w-sm px-4 pointer-events-none"
+        className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom))] md:bottom-6 left-1/2 -translate-x-1/2 z-[60] flex flex-col items-center gap-2 w-full max-w-sm px-4 pointer-events-none"
         role="status"
         aria-live="polite"
       >
@@ -53,7 +53,7 @@ export function ToastProvider({ children }) {
                 ? 'bg-red-600 border-red-500 text-white'
                 : t.tone === 'info'
                 ? 'bg-stone-800 border-stone-700 text-white'
-                : 'bg-emerald-600 border-emerald-500 text-white'
+                : 'bg-emerald-700 border-emerald-600 text-white'
             }`}
           >
             <span className="shrink-0 mt-0.5">

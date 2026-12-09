@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ID_TYPES, normalizeIdNumber, formatIdNumber, validateIdNumber } from '../../lib/idTypes'
 import { extractCandidates } from '../../lib/extractIds'
 import { isScannable } from '../../lib/idRecords'
@@ -11,12 +11,13 @@ import { ScanIcon } from './icons'
  * Edit one ID number in place, with an optional "Read from image" that scans
  * the record's own files (newest first) and offers what it finds.
  */
-export default function NumberEditor({ type, categoryName, initialValue, docs = [], onSave, onCancel }) {
+export default function NumberEditor({ type, categoryName, initialValue, docs = [], autoScan = false, onSave, onCancel }) {
   const online = useOnlineStatus()
   const [value, setValue] = useState(formatIdNumber(type, initialValue))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const scan = useNumberScan()
+  const didAutoScan = useRef(false)
 
   const normalized = normalizeIdNumber(type, value)
   const warning = validateIdNumber(type, normalized)
@@ -31,6 +32,13 @@ export default function NumberEditor({ type, categoryName, initialValue, docs = 
       if (extractCandidates(text, type).length) return
     }
   }
+
+  useEffect(() => {
+    if (!autoScan || didAutoScan.current || !scannable.length) return
+    didAutoScan.current = true
+    readFromFiles()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoScan, scannable.length])
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -75,7 +83,7 @@ export default function NumberEditor({ type, categoryName, initialValue, docs = 
         <button
           type="button"
           onClick={readFromFiles}
-          className="inline-flex items-center gap-1.5 min-h-10 px-3 rounded-lg text-sm font-medium text-primary-700 bg-primary-50 hover:bg-primary-100 transition-colors"
+          className="inline-flex items-center gap-1.5 min-h-11 px-3 rounded-lg text-sm font-medium text-primary-700 bg-primary-50 hover:bg-primary-100 transition-colors"
         >
           <ScanIcon /> Read from {scannable.length === 1 ? 'the file' : 'the files'}
         </button>
@@ -103,7 +111,7 @@ export default function NumberEditor({ type, categoryName, initialValue, docs = 
         <button
           type="submit"
           disabled={saving || !online || normalized === (initialValue || '')}
-          className="min-h-11 px-5 rounded-xl text-sm font-semibold bg-primary-600 text-white hover:bg-primary-700 disabled:opacity-50 transition-colors active:scale-[0.98]"
+          className="min-h-11 px-5 rounded-xl text-sm font-semibold bg-primary-600 text-on-primary hover:bg-primary-700 disabled:opacity-50 transition-colors active:scale-[0.98]"
         >
           {saving ? 'Saving…' : normalized ? 'Save number' : 'Remove number'}
         </button>

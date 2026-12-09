@@ -147,7 +147,7 @@ export default function ImageEditor({ doc, familyId, getSignedUrl, initialRotati
       {/* Toolbar */}
       <div className="flex items-center justify-between gap-3 px-4 md:px-6 py-3 bg-black/60 backdrop-blur-md border-b border-white/10 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <button onClick={onClose} aria-label="Cancel" className="p-2 -ml-2 rounded-xl text-white/60 hover:text-white hover:bg-white/10 transition-colors">
+          <button onClick={onClose} aria-label="Cancel" className="min-w-11 min-h-11 p-2 -ml-2 rounded-xl text-white/60 hover:text-white hover:bg-white/10 transition-colors">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
           </button>
           <div className="min-w-0">
@@ -157,23 +157,23 @@ export default function ImageEditor({ doc, familyId, getSignedUrl, initialRotati
         </div>
 
         <div className="flex items-center gap-1 shrink-0">
-          <button onClick={() => rotate(-90)} disabled={!img} className="p-2.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40" aria-label="Rotate left" title="Rotate left">
+          <button onClick={() => rotate(-90)} disabled={!img} className="min-w-11 min-h-11 p-2.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40" aria-label="Rotate left" title="Rotate left">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M9 15 3 9m0 0 6-6M3 9h12a6 6 0 0 1 0 12h-3" /></svg>
           </button>
-          <button onClick={() => rotate(90)} disabled={!img} className="p-2.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40" aria-label="Rotate right" title="Rotate right">
+          <button onClick={() => rotate(90)} disabled={!img} className="min-w-11 min-h-11 p-2.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40" aria-label="Rotate right" title="Rotate right">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="m15 15 6-6m0 0-6-6m6 6H9a6 6 0 0 0 0 12h3" /></svg>
           </button>
           <button
             onClick={() => { setRotation(0); setCrop(FULL_CROP) }}
             disabled={!dirty}
-            className="px-3 py-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 text-sm font-medium transition-colors disabled:opacity-40"
+            className="min-h-11 px-3 py-2 rounded-lg text-white/80 hover:text-white hover:bg-white/10 text-sm font-medium transition-colors disabled:opacity-40"
           >
             Reset
           </button>
           <button
             onClick={handleSave}
             disabled={!img || saving}
-            className="ml-1 px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-semibold hover:bg-primary-700 disabled:opacity-50 transition-colors"
+            className="ml-1 min-h-11 px-4 py-2 rounded-lg bg-primary-600 text-on-primary text-sm font-semibold hover:bg-primary-700 disabled:opacity-50 transition-colors"
           >
             {saving ? 'Saving...' : 'Save'}
           </button>
@@ -225,7 +225,7 @@ export default function ImageEditor({ doc, familyId, getSignedUrl, initialRotati
                     top: `${h.y * 100}%`,
                     cursor: h.cursor,
                   }}
-                  className="absolute w-6 h-6 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md border border-stone-300"
+                  className="absolute w-8 h-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-md border border-stone-300"
                 />
               ))}
             </div>

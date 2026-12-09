@@ -14,7 +14,7 @@ async function fetchCategories(familyId) {
 export function useCategories(familyId) {
   const queryClient = useQueryClient()
 
-  const { data: categories = [], isLoading: loading } = useQuery({
+  const { data: categories = [], isLoading: loading, isError, error, refetch: refetchQuery } = useQuery({
     queryKey: ['categories', familyId],
     queryFn: () => fetchCategories(familyId),
     enabled: !!familyId,
@@ -67,9 +67,10 @@ export function useCategories(familyId) {
   return {
     categories,
     loading,
+    error: isError ? error : null,
     addCategory: addMutation.mutateAsync,
     updateCategory: (id, name) => updateMutation.mutateAsync({ id, name }),
     deleteCategory: deleteMutation.mutateAsync,
-    refetch: () => queryClient.invalidateQueries({ queryKey: ['categories', familyId] }),
+    refetch: refetchQuery,
   }
 }

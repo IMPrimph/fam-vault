@@ -16,7 +16,7 @@ async function fetchMembers(familyId) {
 export function useMembers(familyId) {
   const queryClient = useQueryClient()
 
-  const { data: members = [], isLoading: loading } = useQuery({
+  const { data: members = [], isLoading: loading, isError, error, refetch: refetchQuery } = useQuery({
     queryKey: ['members', familyId],
     queryFn: () => fetchMembers(familyId),
     enabled: !!familyId,
@@ -156,9 +156,10 @@ export function useMembers(familyId) {
   return {
     members,
     loading,
+    error: isError ? error : null,
     addMember: addMutation.mutateAsync,
     updateMember: (id, updates) => updateMutation.mutateAsync({ id, updates }),
     deleteMember: deleteMutation.mutateAsync,
-    refetch: () => queryClient.invalidateQueries({ queryKey: ['members', familyId] }),
+    refetch: refetchQuery,
   }
 }

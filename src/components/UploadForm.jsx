@@ -1,15 +1,18 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useMemo } from 'react'
 import { useCategories } from '../hooks/useCategories'
 import { useStorageUsage } from '../hooks/useStorageUsage'
 import { useNumberScan } from '../hooks/useNumberScan'
 import { formatFileSize } from '../utils/format'
+import { friendlyError } from '../utils/errors'
 import { detectIdType, ID_TYPES, normalizeIdNumber, formatIdNumber, validateIdNumber } from '../lib/idTypes'
 import { extractCandidates } from '../lib/extractIds'
 import ScanChip from './ids/ScanChip'
+import QueryError from './QueryError'
 import { PlusIcon } from './ids/icons'
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 const STORAGE_BLOCK_BYTES = 950 * 1024 * 1024
+const TYPE_PRIORITY = { aadhaar: 0, pan: 1, passport: 2, voter: 3, dl: 4, other: 5 }
 const inputClass = 'w-full px-3.5 py-3 bg-surface border border-stone-300 rounded-xl text-base text-text-primary placeholder:text-text-muted focus:ring-2 focus:ring-primary-500/20 focus:border-primary-400 outline-none transition-all'
 
 /**
@@ -23,7 +26,7 @@ const inputClass = 'w-full px-3.5 py-3 bg-surface border border-stone-300 rounde
  * field starts from what's already saved and the scan can say if it agrees.
  */
 export default function UploadForm({ familyId, presetCategoryId, savedNumbers, onSubmit }) {
-  const { categories, addCategory } = useCategories(familyId)
+  const { categories, addCategory, error: categoriesError, refetch: refetchCategories } = useCategories(familyId)
   const { bytes: usedBytes } = useStorageUsage(familyId)
   const storageBlocked = usedBytes >= STORAGE_BLOCK_BYTES
   const scan = useNumberScan()
@@ -31,6 +34,7 @@ export default function UploadForm({ familyId, presetCategoryId, savedNumbers, o
 
   const [categoryId, setCategoryId] = useState(presetCategoryId || '')
   const [creatingCategory, setCreatingCategory] = useState(false)
+  const [showAllTypes, setShowAllTypes] = useState(false)
   const [newCategory, setNewCategory] = useState('')
   const [file, setFile] = useState(null)
   const [number, setNumber] = useState('')
@@ -56,6 +60,20 @@ export default function UploadForm({ familyId, presetCategoryId, savedNumbers, o
   const candidates = scan.status === 'done' ? extractCandidates(scan.text, type) : []
   const effectiveLabel = labelTouched ? label : (categoryName || file?.name.replace(/\.[^.]+$/, '') || '')
   const numberChanged = normalized !== savedNumber
+  const hasNumberChange = numberTouched && numberChanged && !!normalized
+  const canSubmit = (categoryId || (creatingCategory && newCategory.trim())) &&
+    (!!file || hasNumberChange) &&
+    !(storageBlocked && file)
+
+  const orderedCategories = useMemo(() => {
+    return [...categories].sort((a, b) => {
+      const rank = TYPE_PRIORITY[detectIdType(a.name)] - TYPE_PRIORITY[detectIdType(b.name)]
+      return rank || a.name.localeCompare(b.name)
+    })
+  }, [categories])
+  const visibleCategories = showAllTypes
+    ? orderedCategories
+    : orderedCategories.filter((c, i) => i < 3 || c.id === categoryId)
 
   // Start from the saved number when a type is chosen, unless the user has
   // already typed or accepted one.
@@ -68,6 +86,15 @@ export default function UploadForm({ familyId, presetCategoryId, savedNumbers, o
     scannedRef.current = file
     runScan(file, type)
   }, [file, type, runScan])
+
+  // A picked file lives only in memory; warn before a refresh or tab close
+  // discards it. In-app navigation is handled by the form's own flow.
+  useEffect(() => {
+    if (!file) return
+    const handler = (e) => { e.preventDefault(); e.returnValue = '' }
+    window.addEventListener('beforeunload', handler)
+    return () => window.removeEventListener('beforeunload', handler)
+  }, [file])
 
   function pickFile(f) {
     if (!f) return
@@ -106,7 +133,7 @@ export default function UploadForm({ familyId, presetCategoryId, savedNumbers, o
         idNumber: numberTouched && numberChanged ? finalNumber : undefined,
       })
     } catch (err) {
-      setError(err.message)
+      setError(friendlyError(err))
       setLoading(false)
     }
   }
@@ -119,9 +146,15 @@ export default function UploadForm({ familyId, presetCategoryId, savedNumbers, o
     <form onSubmit={handleSubmit} className="space-y-6">
       {/* 1. What kind of ID */}
       <fieldset>
-        <legend className="block text-sm font-semibold text-text-primary mb-2">What is it?</legend>
+        <legend className="block text-sm font-semibold text-text-primary mb-1">ID type</legend>
+        <p className="text-sm text-text-muted mb-2.5">Add a photo, a number, or both.</p>
+        {categoriesError && (
+          <div className="mb-3">
+            <QueryError compact title="Couldn't load ID types" error={categoriesError} onRetry={refetchCategories} />
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
-          {categories.map(c => {
+          {visibleCategories.map(c => {
             const active = !creatingCategory && categoryId === c.id
             return (
               <button
@@ -130,22 +163,31 @@ export default function UploadForm({ familyId, presetCategoryId, savedNumbers, o
                 onClick={() => chooseCategory(c.id)}
                 aria-pressed={active}
                 className={`min-h-11 px-4 rounded-xl text-sm font-medium transition-all ${
-                  active ? 'bg-primary-600 text-white shadow-sm' : 'bg-surface border border-stone-300 text-text-secondary hover:bg-surface-hover'
+                  active ? 'bg-primary-600 text-on-primary shadow-sm' : 'bg-surface border border-stone-300 text-text-secondary hover:bg-surface-hover'
                 }`}
               >
                 {c.name}
               </button>
             )
           })}
+          {!showAllTypes && orderedCategories.length > 3 && (
+            <button
+              type="button"
+              onClick={() => setShowAllTypes(true)}
+              className="min-h-11 px-4 rounded-xl text-sm font-medium border border-stone-300 text-text-secondary hover:bg-surface-hover"
+            >
+              More types
+            </button>
+          )}
           <button
             type="button"
             onClick={() => { setCreatingCategory(true); setCategoryId('') }}
             aria-pressed={creatingCategory}
             className={`inline-flex items-center gap-1 min-h-11 px-4 rounded-xl text-sm font-medium transition-all ${
-              creatingCategory ? 'bg-primary-600 text-white' : 'border border-dashed border-stone-300 text-text-muted hover:text-text-secondary'
+              creatingCategory ? 'bg-primary-600 text-on-primary' : 'border border-dashed border-stone-300 text-text-muted hover:text-text-secondary'
             }`}
           >
-            <PlusIcon className="w-3.5 h-3.5" /> New type
+            <PlusIcon className="w-3.5 h-3.5" /> New ID type
           </button>
         </div>
         {creatingCategory && (
@@ -164,7 +206,7 @@ export default function UploadForm({ familyId, presetCategoryId, savedNumbers, o
       {/* 2. The file */}
       <div>
         <p className="block text-sm font-semibold text-text-primary mb-2">
-          Photo or PDF {savedNumber || numberTouched ? <span className="font-normal text-text-muted">(optional)</span> : null}
+          Photo or PDF <span className="font-normal text-text-muted">(optional)</span>
         </p>
         {storageBlocked ? (
           <p className="text-sm text-red-600 bg-red-50 rounded-xl px-3 py-2.5">Storage is full. You can still save a number; delete old files to upload new ones.</p>
@@ -207,6 +249,17 @@ export default function UploadForm({ familyId, presetCategoryId, savedNumbers, o
         )}
       </div>
 
+      {(file && (categoryName || creatingCategory)) && (
+        <ScanChip
+          status={scan.status}
+          error={scan.error}
+          candidates={candidates}
+          type={type}
+          currentValue={normalizeIdNumber(type, shownNumber)}
+          onUse={c => { setNumber(formatIdNumber(type, c)); setNumberTouched(true) }}
+        />
+      )}
+
       {/* 3. The number */}
       {(categoryName || creatingCategory) && (
         <div className="space-y-2">
@@ -229,14 +282,6 @@ export default function UploadForm({ familyId, presetCategoryId, savedNumbers, o
           ) : savedNumber && !numberTouched ? (
             <p className="text-xs text-text-muted">Already saved for this person.</p>
           ) : null}
-          <ScanChip
-            status={scan.status}
-            error={scan.error}
-            candidates={candidates}
-            type={type}
-            currentValue={normalizeIdNumber(type, shownNumber)}
-            onUse={c => { setNumber(formatIdNumber(type, c)); setNumberTouched(true) }}
-          />
         </div>
       )}
 
@@ -275,13 +320,18 @@ export default function UploadForm({ familyId, presetCategoryId, savedNumbers, o
 
       {error && <p className="text-red-600 text-sm bg-red-50 px-3 py-2 rounded-lg">{error}</p>}
 
-      <button
-        type="submit"
-        disabled={loading || (!categoryId && !creatingCategory)}
-        className="w-full min-h-12 px-4 bg-primary-600 text-white rounded-xl text-base font-semibold hover:bg-primary-700 disabled:opacity-50 transition-all active:scale-[0.98]"
-      >
-        {submitLabel}
-      </button>
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:static z-10 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-surface-card/95 backdrop-blur border-t border-stone-100 md:border-0 md:bg-transparent md:p-0">
+        {!canSubmit && (categoryId || creatingCategory) && (
+          <p className="text-xs text-text-muted mb-2">Add a file or change the number to save.</p>
+        )}
+        <button
+          type="submit"
+          disabled={loading || !canSubmit}
+          className="w-full min-h-12 px-4 bg-primary-600 text-on-primary rounded-xl text-base font-semibold hover:bg-primary-700 disabled:opacity-50 transition-all active:scale-[0.98]"
+        >
+          {submitLabel}
+        </button>
+      </div>
     </form>
   )
 }

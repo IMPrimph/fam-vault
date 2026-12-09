@@ -46,14 +46,14 @@ export default function ScanChip({ status, error, candidates, type, currentValue
               <p className="font-mono tabular-nums text-[15px] text-text-primary truncate">{shown}</p>
             </div>
             {matches ? (
-              <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-600 px-3 py-2">
+              <span className="inline-flex items-center gap-1 text-sm font-semibold text-emerald-700 px-3 py-2">
                 <CheckIcon /> Matches
               </span>
             ) : (
               <button
                 type="button"
                 onClick={() => onUse(c)}
-                className="shrink-0 min-h-10 px-4 rounded-lg bg-primary-600 text-white text-sm font-semibold hover:bg-primary-700 active:scale-[0.98] transition-colors"
+                className="shrink-0 min-h-11 px-4 rounded-lg bg-primary-600 text-on-primary text-sm font-semibold hover:bg-primary-700 active:scale-[0.98] transition-colors"
               >
                 {differs ? 'Replace' : 'Use this'}
               </button>

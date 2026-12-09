@@ -16,7 +16,7 @@ async function fetchAllDocuments(familyId) {
 export function useAllDocuments(familyId) {
   const queryClient = useQueryClient()
 
-  const { data: documents = [], isLoading: loading } = useQuery({
+  const { data: documents = [], isLoading: loading, isError, error, refetch: refetchQuery } = useQuery({
     queryKey: ['allDocuments', familyId],
     queryFn: () => fetchAllDocuments(familyId),
     enabled: !!familyId,
@@ -41,8 +41,9 @@ export function useAllDocuments(familyId) {
   return {
     documents,
     loading,
+    error: isError ? error : null,
     getSignedUrl: getCachedSignedUrl,
     deleteDocument: deleteMutation.mutateAsync,
-    refetch: () => queryClient.invalidateQueries({ queryKey: ['allDocuments', familyId] }),
+    refetch: refetchQuery,
   }
 }

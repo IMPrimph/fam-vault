@@ -16,6 +16,22 @@ const typeRank = (t) => {
 
 export const recordKey = (memberId, categoryId) => `${memberId}:${categoryId}`
 
+export function orderFamilyMembers(members, selfMemberId) {
+  if (!selfMemberId) return members
+  const self = members.find(m => m.id === selfMemberId)
+  if (!self) return members
+  const index = new Map(members.map((m, i) => [m.id, i]))
+  const rank = (m) => {
+    if (m.id === self.id) return 0
+    if (m.id === self.spouse_member_id) return 1
+    if (m.parent_member_id === self.id) return 2
+    if (m.id === self.parent_member_id) return 3
+    if (m.parent_member_id && m.parent_member_id === self.parent_member_id) return 4
+    return 5
+  }
+  return [...members].sort((a, b) => rank(a) - rank(b) || index.get(a.id) - index.get(b.id))
+}
+
 export function buildPeople({ members, documents, memberIds, categories, selfMemberId }) {
   const catName = new Map((categories || []).map(c => [c.id, c.name]))
   const records = new Map()
@@ -54,9 +70,7 @@ export function buildPeople({ members, documents, memberIds, categories, selfMem
     byMember.get(r.memberId).push(r)
   }
 
-  const ordered = selfMemberId
-    ? [...members.filter(m => m.id === selfMemberId), ...members.filter(m => m.id !== selfMemberId)]
-    : members
+  const ordered = orderFamilyMembers(members, selfMemberId)
 
   return ordered.map(member => ({
     member,
@@ -85,6 +99,38 @@ export function findRecord(people, key) {
 
 const alnum = (s) => (s || '').toLowerCase().replace(/[^a-z0-9]/g, '')
 
+// Families say "Dad" and "Mummy", while the tree stores "Father" and "Mother".
+// Search both directions, plus the common Indian kinship words.
+const KIN_SYNONYMS = {
+  dad: ['father', 'papa', 'pappa', 'daddy'],
+  father: ['dad', 'papa', 'pappa', 'daddy'],
+  mom: ['mother', 'mummy', 'mum', 'maa', 'mama'],
+  mother: ['mom', 'mummy', 'mum', 'maa', 'mama'],
+  papa: ['father', 'dad'],
+  mummy: ['mother', 'mom'],
+  brother: ['bhai', 'bhaiya'],
+  bhai: ['brother'],
+  sister: ['didi', 'behen'],
+  didi: ['sister'],
+  son: ['beta', 'boy'],
+  beta: ['son'],
+  daughter: ['beti', 'girl'],
+  beti: ['daughter'],
+  spouse: ['wife', 'husband', 'partner'],
+  wife: ['spouse', 'partner'],
+  husband: ['spouse', 'partner'],
+  grandfather: ['dadaji', 'nana'],
+  dadaji: ['grandfather'],
+  nana: ['grandfather'],
+  grandmother: ['dadiji', 'nani'],
+  dadiji: ['grandmother'],
+  nani: ['grandmother'],
+  uncle: ['chacha', 'mama', 'mausa'],
+  chacha: ['uncle'],
+  aunt: ['chachi', 'mami', 'mausi'],
+  chachi: ['aunt'],
+}
+
 /**
  * Flat list of matching records. A query matching the person matches every
  * one of their records; otherwise the record itself (type, number, file
@@ -94,14 +140,31 @@ export function searchPeople(people, query) {
   const q = (query || '').trim().toLowerCase()
   if (!q) return []
   const qAlnum = alnum(q)
+  const terms = [q, ...(KIN_SYNONYMS[q] || [])]
 
-  const hit = (s) => (s || '').toLowerCase().includes(q)
+  const hit = (s) => terms.some(t => (s || '').toLowerCase().includes(t))
   const results = []
 
   for (const person of people) {
     const { member } = person
     const personHit = hit(member.name) || hit(member.relationship)
-    for (const record of person.records) {
+    const records = [...person.records, ...(person.otherDocs.length ? [otherFilesRecord(person)] : [])]
+    if (personHit && records.length === 0) {
+      results.push({
+        member,
+        record: {
+          key: `${member.id}:profile`,
+          memberId: member.id,
+          categoryId: null,
+          categoryName: 'No IDs yet',
+          type: 'other',
+          idNumber: '',
+          docs: [],
+        },
+      })
+      continue
+    }
+    for (const record of records) {
       const recordHit =
         hit(record.categoryName) ||
         (qAlnum.length >= 3 && alnum(record.idNumber).includes(qAlnum)) ||

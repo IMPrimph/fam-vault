@@ -1,14 +1,14 @@
 const GRADIENTS = [
-  'from-violet-500 to-purple-600',
-  'from-blue-500 to-cyan-500',
-  'from-emerald-500 to-teal-600',
-  'from-orange-400 to-rose-500',
-  'from-pink-500 to-fuchsia-600',
-  'from-amber-400 to-orange-500',
-  'from-sky-400 to-blue-600',
-  'from-lime-400 to-emerald-500',
-  'from-red-400 to-pink-500',
-  'from-indigo-400 to-violet-600',
+  'from-violet-700 to-purple-800',
+  'from-blue-700 to-indigo-800',
+  'from-emerald-700 to-teal-800',
+  'from-amber-700 to-orange-800',
+  'from-pink-700 to-rose-800',
+  'from-orange-700 to-red-800',
+  'from-sky-700 to-blue-800',
+  'from-lime-700 to-emerald-800',
+  'from-red-700 to-rose-800',
+  'from-indigo-700 to-violet-800',
 ]
 
 export function getAvatarGradient(name) {

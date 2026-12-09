@@ -1,6 +1,7 @@
 import { Outlet, NavLink } from 'react-router-dom'
 import { ErrorBoundary } from 'react-error-boundary'
 import { useAuth } from '../context/AuthContext'
+import { useDialog } from '../context/DialogContext'
 import { useTheme } from '../hooks/useTheme'
 import { getAvatarGradient, getInitials } from '../utils/avatar'
 import OfflineBanner from './OfflineBanner'
@@ -8,8 +9,8 @@ import SyncIndicator from './SyncIndicator'
 
 const navItems = [
   {
-    to: '/dashboard', label: 'Documents',
-    icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" /></svg>,
+    to: '/dashboard', label: 'Home',
+    icon: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>,
   },
   {
     to: '/family', label: 'Family',
@@ -28,7 +29,7 @@ function NavItem({ to, label, icon, mobile }) {
       className={({ isActive }) =>
         `group flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
           isActive
-            ? 'bg-primary-50 text-primary-700 shadow-sm shadow-primary-100'
+            ? 'bg-primary-50 text-primary-700'
             : 'text-text-secondary hover:bg-surface-hover hover:text-text-primary'
         } ${mobile ? 'flex-col gap-1 text-xs px-1 py-1.5' : ''}`
       }
@@ -64,11 +65,22 @@ function ThemeToggle({ className = '' }) {
 
 export default function Layout() {
   const { member, isAdmin, signOut } = useAuth()
+  const { confirm } = useDialog()
   const familyName = member?.families?.name || 'Fam Vault'
   const gradient = member ? getAvatarGradient(member.name) : 'from-gray-400 to-gray-500'
   const initials = member ? getInitials(member.name) : '?'
   // Settings is open to everyone now; its tabs gate on role internally.
   const visibleNav = navItems.filter(item => !item.adminOnly || isAdmin)
+
+  async function handleSignOut() {
+    const ok = await confirm({
+      title: 'Sign out?',
+      message: 'Offline copies on this device will be removed. You will need a magic link to sign back in.',
+      confirmLabel: 'Sign out',
+      destructive: true,
+    })
+    if (ok) signOut()
+  }
 
   return (
     <div className="min-h-screen bg-surface">
@@ -77,8 +89,8 @@ export default function Layout() {
         {/* Logo */}
         <div className="px-5 pt-6 pb-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-md shadow-primary-200">
-              <svg className="w-5 h-5 text-white" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" /></svg>
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shadow-md shadow-black/10">
+              <svg className="w-5 h-5 text-on-primary" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" /></svg>
             </div>
             <div className="min-w-0">
               <h1 className="font-semibold text-text-primary truncate text-[15px]">{familyName}</h1>
@@ -96,17 +108,17 @@ export default function Layout() {
 
         {/* User */}
         <div className="p-3 border-t border-stone-100">
-          <div className="flex items-center gap-3 px-2 py-2">
+          <div className="flex items-center gap-2 px-2 py-2">
             <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${gradient} flex items-center justify-center text-white text-xs font-semibold shadow-sm`}>
               {initials}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-text-primary truncate">{member?.name}</p>
+              <p className="text-sm font-medium text-text-primary break-words leading-tight">{member?.name}</p>
               <p className="text-xs text-text-muted">{member?.relationship}</p>
             </div>
             <ThemeToggle />
             <button
-              onClick={signOut}
+              onClick={handleSignOut}
               className="p-1.5 rounded-lg text-text-muted hover:text-text-secondary hover:bg-surface-hover transition-colors"
               aria-label="Sign out" title="Sign out"
             >
@@ -117,13 +129,13 @@ export default function Layout() {
       </aside>
 
       {/* Main content */}
-      <main className="md:ml-64 min-h-screen pb-20 md:pb-0">
+      <main className="md:ml-64 min-h-screen pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
         <OfflineBanner />
         {/* Mobile header */}
-        <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 py-3 bg-surface-card/80 backdrop-blur-xl border-b border-stone-200/60">
+        <header className="md:hidden sticky top-0 z-30 flex items-center justify-between px-4 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-3 bg-surface-card/80 backdrop-blur-xl border-b border-stone-200/60">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center shrink-0">
-              <svg className="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" /></svg>
+              <svg className="w-4 h-4 text-on-primary" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" /></svg>
             </div>
             <div className="min-w-0">
               <h1 className="font-semibold text-text-primary text-sm truncate">{familyName}</h1>
@@ -131,19 +143,18 @@ export default function Layout() {
             </div>
           </div>
           <div className="flex items-center gap-1">
-            <ThemeToggle />
-            <button onClick={signOut} className="text-xs text-text-muted hover:text-text-secondary transition-colors">Sign out</button>
+            <ThemeToggle className="min-w-11 min-h-11 flex items-center justify-center" />
           </div>
         </header>
         <ErrorBoundary
-          fallbackRender={({ error, resetErrorBoundary }) => (
+          fallbackRender={({ resetErrorBoundary }) => (
             <div className="flex flex-col items-center justify-center p-12 text-center">
               <div className="w-12 h-12 rounded-2xl bg-red-50 flex items-center justify-center mb-3">
-                <svg className="w-6 h-6 text-red-500" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>
+                <svg className="w-6 h-6 text-red-600" fill="none" viewBox="0 0 24 24" strokeWidth={1.5} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" /></svg>
               </div>
               <p className="text-text-primary font-semibold">This page crashed</p>
-              <p className="text-sm text-text-muted mt-1 max-w-sm">{error.message}</p>
-              <button onClick={resetErrorBoundary} className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 transition-colors">
+              <p className="text-sm text-text-muted mt-1 max-w-sm">Something went wrong. Reload the page to try again.</p>
+              <button onClick={resetErrorBoundary} className="mt-4 px-4 py-2 bg-primary-600 text-on-primary rounded-xl text-sm font-semibold hover:bg-primary-700 transition-colors">
                 Reload Page
               </button>
             </div>
@@ -155,7 +166,7 @@ export default function Layout() {
       </main>
 
       {/* Mobile bottom nav */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-surface-card/80 backdrop-blur-xl border-t border-stone-200/60 flex justify-around py-1.5 px-2 z-30">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 bg-surface-card/80 backdrop-blur-xl border-t border-stone-200/60 flex justify-around pt-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] px-2 z-30">
         {visibleNav.map(item => (
           <NavItem key={item.to} {...item} mobile />
         ))}

@@ -1,15 +1,21 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useToast } from '../context/ToastContext'
 import { useMembers } from '../hooks/useMembers'
+import { orderFamilyMembers } from '../lib/idRecords'
 import FamilyTree from '../components/FamilyTree'
 import MemberGrid from '../components/MemberGrid'
 import AddMemberForm from '../components/AddMemberForm'
+import QueryError from '../components/QueryError'
 
 export default function FamilyPage() {
   const { member, isAdmin } = useAuth()
   const toast = useToast()
-  const { members, loading, addMember } = useMembers(member?.family_id)
+  const { members, loading, error, refetch, addMember } = useMembers(member?.family_id)
+  const orderedMembers = useMemo(
+    () => orderFamilyMembers(members, member?.id),
+    [members, member?.id]
+  )
   const [showAddForm, setShowAddForm] = useState(false)
   const [showTree, setShowTree] = useState(false)
 
@@ -25,6 +31,12 @@ export default function FamilyPage() {
     </div>
   )
 
+  if (error && !members.length) return (
+    <div className="p-4 md:p-6 max-w-5xl mx-auto">
+      <QueryError title="Couldn't load your family" error={error} onRetry={refetch} />
+    </div>
+  )
+
   return (
     <div className="p-4 md:p-6 lg:p-8 max-w-5xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
@@ -35,7 +47,7 @@ export default function FamilyPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowTree(!showTree)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
+            className={`inline-flex items-center gap-1.5 min-h-11 px-3 py-2 rounded-xl text-sm font-medium transition-all ${
               showTree ? 'bg-primary-50 text-primary-700' : 'bg-stone-100 text-text-secondary hover:bg-stone-200'
             }`}
           >
@@ -45,7 +57,7 @@ export default function FamilyPage() {
           {isAdmin && (
             <button
               onClick={() => setShowAddForm(true)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 transition-colors shadow-sm shadow-primary-200 active:scale-[0.98]"
+              className="inline-flex items-center gap-1.5 min-h-11 px-4 py-2 bg-primary-600 text-on-primary rounded-xl text-sm font-semibold hover:bg-primary-700 transition-colors shadow-sm shadow-black/10 active:scale-[0.98]"
             >
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
               Add Member
@@ -54,15 +66,26 @@ export default function FamilyPage() {
         </div>
       </div>
 
+      {error && (
+        <div className="max-w-3xl">
+          <QueryError compact title="Some family details couldn't load" error={error} onRetry={refetch} />
+        </div>
+      )}
+
       {/* Family tree (collapsed by default) */}
       {showTree && (
         <div className="bg-surface-card rounded-2xl border border-stone-200/60 overflow-hidden">
-          <FamilyTree members={members} />
+          <FamilyTree members={orderedMembers} />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 border-t border-stone-100 text-[11px] text-text-muted">
+            <span className="inline-flex items-center gap-1.5"><span className="inline-block w-4 border-t-2 border-stone-400" aria-hidden="true" /> Parent</span>
+            <span className="inline-flex items-center gap-1.5"><span className="inline-block w-4 border-t-2 border-dashed border-stone-400" aria-hidden="true" /> Co-parent</span>
+            <span className="inline-flex items-center gap-1.5"><span className="inline-block w-4 border-t-2 border-dashed border-amber-500" aria-hidden="true" /> Spouse</span>
+          </div>
         </div>
       )}
 
       {/* Members */}
-      <MemberGrid members={members} />
+      <MemberGrid members={orderedMembers} />
 
       {showAddForm && (
         <AddMemberForm members={members} onSubmit={handleAddMember} onClose={() => setShowAddForm(false)} />

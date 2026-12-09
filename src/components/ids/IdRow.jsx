@@ -12,14 +12,14 @@ import { ChevronRightIcon, PlusIcon } from './icons'
 export default function IdRow({ record, memberName, personLabel, canEdit, onOpen, onAddNumber }) {
   const fileCount = record.docs.length
   const shown = formatIdNumber(record.type, record.idNumber)
-  const toastLabel = `${memberName}'s ${record.categoryName}`
+  const toastLabel = `${memberName}'s ${record.categoryName.replace(/\s+Card$/i, '')} number`
 
   return (
     <div className="flex items-center gap-1 pl-4 pr-1.5 min-h-14">
       <button
         type="button"
         onClick={onOpen}
-        className="flex-1 min-w-0 flex items-center gap-1 py-2 text-left group"
+        className="flex-1 min-w-0 flex items-center gap-1 py-2 min-h-11 text-left group"
         aria-label={`Open ${toastLabel}`}
       >
         <span className="min-w-0">
@@ -33,7 +33,9 @@ export default function IdRow({ record, memberName, personLabel, canEdit, onOpen
             </span>
           )}
         </span>
-        <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+        {shown && (
+          <ChevronRightIcon className="w-3.5 h-3.5 text-text-muted shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity" />
+        )}
       </button>
 
       {shown ? (

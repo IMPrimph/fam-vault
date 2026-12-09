@@ -80,7 +80,7 @@ export default function EditDocumentForm({ doc, familyId, onClose }) {
           <button
             type="submit"
             disabled={saving || !label.trim()}
-            className="px-5 py-3 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 disabled:opacity-50 transition-colors active:scale-[0.98]"
+            className="px-5 py-3 bg-primary-600 text-on-primary rounded-xl text-sm font-semibold hover:bg-primary-700 disabled:opacity-50 transition-colors active:scale-[0.98]"
           >
             {saving ? 'Saving...' : 'Save Changes'}
           </button>

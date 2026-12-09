@@ -35,7 +35,7 @@ export default function UploadPage() {
         </p>
         <button
           onClick={() => navigate(`/member/${authMember?.id}/upload`)}
-          className="min-h-11 px-5 bg-primary-600 text-white rounded-xl text-sm font-semibold hover:bg-primary-700 transition-colors active:scale-[0.98]"
+          className="min-h-11 px-5 bg-primary-600 text-on-primary rounded-xl text-sm font-semibold hover:bg-primary-700 transition-colors active:scale-[0.98]"
         >
           Add to my profile instead
         </button>
@@ -53,7 +53,7 @@ export default function UploadPage() {
 
   return (
     <div className="p-4 md:p-6 lg:p-8 max-w-lg mx-auto">
-      <button onClick={() => navigate(-1)} className="text-sm text-text-muted hover:text-primary-600 min-h-10 mb-2">‹ Back</button>
+      <button onClick={() => navigate(-1)} className="inline-flex items-center min-w-11 min-h-11 text-sm text-text-muted hover:text-primary-600 mb-2">‹ Back</button>
 
       <h1 className="text-xl font-bold text-text-primary mb-1">Add an ID</h1>
       {targetMember && (

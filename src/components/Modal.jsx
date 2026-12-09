@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback, useId } from 'react'
+import { createPortal } from 'react-dom'
 
 const FOCUSABLE = 'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
@@ -64,7 +65,7 @@ export default function Modal({ title, description, onClose, children, size = 'm
     ? 'bg-surface-card w-full md:w-[30rem] rounded-t-2xl md:rounded-none shadow-2xl border border-stone-200/60 outline-none max-h-[92vh] md:max-h-none md:h-full overflow-y-auto overscroll-contain'
     : `bg-surface-card w-full ${size === 'sm' ? 'sm:max-w-sm' : 'sm:max-w-md'} rounded-t-2xl sm:rounded-2xl shadow-2xl border border-stone-200/60 outline-none max-h-[90vh] overflow-y-auto`
 
-  return (
+  return createPortal(
     <div
       className={overlayClass}
       onMouseDown={e => { if (e.target === e.currentTarget) onClose() }}
@@ -87,13 +88,14 @@ export default function Modal({ title, description, onClose, children, size = 'm
           <button
             onClick={onClose}
             aria-label="Close"
-            className="shrink-0 p-2 -m-1 rounded-lg text-text-muted hover:bg-surface-hover transition-colors"
+            className="shrink-0 min-w-11 min-h-11 p-2.5 -m-1.5 rounded-lg text-text-muted hover:bg-surface-hover transition-colors"
           >
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
           </button>
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

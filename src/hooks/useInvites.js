@@ -14,7 +14,7 @@ async function fetchInvites(familyId) {
 export function useInvites(familyId) {
   const queryClient = useQueryClient()
 
-  const { data: invites = [], isLoading: loading } = useQuery({
+  const { data: invites = [], isLoading: loading, isError, error, refetch: refetchQuery } = useQuery({
     queryKey: ['invites', familyId],
     queryFn: () => fetchInvites(familyId),
     enabled: !!familyId,
@@ -58,9 +58,10 @@ export function useInvites(familyId) {
   return {
     invites,
     loading,
+    error: isError ? error : null,
     createInvite: createMutation.mutateAsync,
     revokeInvite: revokeMutation.mutateAsync,
-    refetch: () => queryClient.invalidateQueries({ queryKey: ['invites', familyId] }),
+    refetch: refetchQuery,
   }
 }
 
